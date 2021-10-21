@@ -1,0 +1,14 @@
+alembic
+
+fastapi
+python-multipart
+python-socketio
+websockets
+
+sqlalchemy
+psycopg2
+
+uvicorn[standart]
+passlib[bcrypt]
+python-jose[cryptography]
+pyjwt
