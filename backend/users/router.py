@@ -1,6 +1,6 @@
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Query
 from sqlalchemy.orm.session import Session
-from typing import List
+from typing import List, Optional
 from .schemas import CreateUser, UpdateUser, User as UserSerializer
 from .models import User as UserModel
 from .service import UserService
@@ -14,8 +14,20 @@ router = APIRouter(prefix='/users', tags=['user'])
 
 
 @router.get('/', response_model=List[UserSerializer])
+def list_users(
+    db: Session = Depends(get_db), 
+    username = Depends(AuthHandler.auth_wrapper),
+    superusers: Optional[bool] = None
+):
+    print(superusers)
+    if username.is_admin:
+        return db.query(UserModel).all()
+    return db.query(UserModel).filter(~UserModel.is_admin == True).all()
+
+
+@router.get('/self', response_model=UserSerializer)
 def list_users(db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
-    return UserService.list(db)
+    return username
 
 
 @router.put('/')
@@ -47,8 +59,14 @@ def delete_user(id: int, user: UpdateUser, db: Session = Depends(get_db), userna
 
 @router.get('/{id}', response_model=UserSerializer)
 def get_user(id: int, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
-    return UserService.get(db, id)
-
+    usr = db.query(UserModel).filter(UserModel.id == id).scalar()
+    if username.is_admin:
+        return usr
+    elif username.is_superuser and usr.is_superuser:
+        if username.id == usr.id:
+            return usr
+        raise HTTPException(status_code=403, detail='доступы запрещены')
+    return usr
 
 @router.post('/change-password', description='Изменение пароля')
 def change_password():
