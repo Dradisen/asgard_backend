@@ -12,7 +12,7 @@ services:
     command: bash -c "uvicorn main:app --reload --host 0.0.0.0 --port 8000"
     volumes: 
       - ./backend:/var/www/asgard/backend
-      - ./frontend:/var/www/asgard/frontend
+      - ./frontend/asgard_external_chat/build:/var/www/asgard/frontend/asgard_external_chat
     expose:
       - 8000
     environment: 
