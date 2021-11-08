@@ -1,0 +1,36 @@
+version: '3.7'
+
+services:
+  nginx:
+    build: ./frontend
+    ports:
+      - 8000:80
+    depends_on:
+      - web
+  web:
+    build: ./backend
+    command: bash -c "uvicorn main:app --reload --host 0.0.0.0 --port 8000"
+    volumes: 
+      - ./backend:/var/www/asgard/backend
+      - ./frontend:/var/www/asgard/frontend
+    expose:
+      - 8000
+    environment: 
+      - DEBUG=False
+      - API_URL=http://78.142.63.68:8000
+      - DATABASE_URL=postgresql+psycopg2://asgard:UCCu85PM@postgres/asgard_db
+    depends_on: 
+      - postgres
+  postgres:
+    image: postgres:14-alpine
+    expose: 
+      - 5432
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: asgard_db
+      POSTGRES_USER: asgard
+      POSTGRES_PASSWORD: UCCu85PM
+    restart: 'no'
+volumes: 
+  pg_data:

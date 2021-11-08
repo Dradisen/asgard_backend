@@ -1,6 +1,6 @@
 FROM python:3.9-slim-buster
 
-WORKDIR /var/www/asgard
+WORKDIR /var/www/asgard/backend
 
 ENV PYTHONDONTWRITEBYTECODE 1
 ENV PYTHONUNBUFFERED 1

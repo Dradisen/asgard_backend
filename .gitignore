@@ -1,2 +1,7 @@
 __pycache__
 media
+
+frontend/asgard_frontend/*
+!frontend/asgard_frontend/README.md
+frontend/asgard_external_chat/*
+!frontend/asgard_external_chat/README.md

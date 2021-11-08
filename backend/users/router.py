@@ -1,7 +1,9 @@
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Query
 from sqlalchemy.orm.session import Session
 from typing import List, Optional
-from .schemas import CreateUser, UpdateUser, User as UserSerializer
+
+from starlette.responses import Response
+from .schemas import ChangePassword, CreateUser, UpdateUser, User as UserSerializer
 from .models import User as UserModel
 from .service import UserService
 
@@ -13,64 +15,26 @@ from settings.variables import Settings
 router = APIRouter(prefix='/users', tags=['user'])
 
 
-@router.get('/', response_model=List[UserSerializer])
-def list_users(
-    db: Session = Depends(get_db), 
-    username = Depends(AuthHandler.auth_wrapper),
-    superusers: Optional[bool] = None
-):
-    print(superusers)
-    if username.is_admin:
-        return db.query(UserModel).all()
-    return db.query(UserModel).filter(~UserModel.is_admin == True).all()
-
-
 @router.get('/self', response_model=UserSerializer)
-def list_users(db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
+def self_user(db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
     return username
 
-
-@router.put('/')
-def create_user(user: CreateUser, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
-    exist_user = db.query(UserModel.email).filter(UserModel.email == user.email).first()
-    if exist_user is None:
-        user.password = AuthHandler.get_password_hash(user.password)
-        new_user = UserModel(**user.dict())
-        db.add(new_user)
-        db.commit()
-        db.refresh(new_user)
-        return new_user
-    return 'user not exist'
-
-@router.patch('/{id}', response_model=UserSerializer)
-def update_user(id: int, user: UpdateUser, db: Session = Depends(get_db), email = Depends(AuthHandler.auth_wrapper)):
-    db.query(UserModel).filter(UserModel.id == id).update(user.dict(exclude_unset=True))
+@router.patch('/self', response_model=UserSerializer)
+def update_self_user(user: UpdateUser, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
+    db.query(UserModel).filter(UserModel.id == username.id).update(user.dict(exclude_unset=True))
     db.commit()
-    result = db.query(UserModel).filter(UserModel.id == id).scalar()
-    return result
-
-
-@router.delete('/{id}')
-def delete_user(id: int, user: UpdateUser, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
-    db.query(UserModel).filter(UserModel.id == id).delete()
-    db.commit()
-    return 'Пользователь удалён'
-
-
-@router.get('/{id}', response_model=UserSerializer)
-def get_user(id: int, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
-    usr = db.query(UserModel).filter(UserModel.id == id).scalar()
-    if username.is_admin:
-        return usr
-    elif username.is_superuser and usr.is_superuser:
-        if username.id == usr.id:
-            return usr
-        raise HTTPException(status_code=403, detail='доступы запрещены')
-    return usr
+    return db.query(UserModel).filter(UserModel.id == username.id).scalar()
 
 @router.post('/change-password', description='Изменение пароля')
-def change_password():
-    pass
+def change_password(passwd: ChangePassword, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
+    is_auth = AuthHandler.verify_password(passwd.old_password, username.password)
+    if not is_auth:
+        return Response('uncorrect', 400)
+    usr = db.query(UserModel).filter(UserModel.id == username.id).one()
+    usr.password = AuthHandler.get_password_hash(passwd.new_password)
+    db.commit()
+    db.flush()
+    return 'пароль успешно применён'
 
 @router.post('/upload-photo', description='Обновление фото пользователя')
 def upload_photo(file: UploadFile = File(...), db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
@@ -132,3 +96,55 @@ def delete_photo(db: Session = Depends(get_db), username = Depends(AuthHandler.a
         db.flush()
         return 'Файл удалён'
     raise HTTPException(400, 'файл не существует')
+
+
+@router.patch('/{id}', response_model=UserSerializer)
+def update_user(id: int, user: UpdateUser, db: Session = Depends(get_db), email = Depends(AuthHandler.auth_wrapper)):
+    db.query(UserModel).filter(UserModel.id == id).update(user.dict(exclude_unset=True))
+    db.commit()
+    result = db.query(UserModel).filter(UserModel.id == id).scalar()
+    return result
+
+
+@router.delete('/{id}')
+def delete_user(id: int, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
+    if username.is_admin:
+        db.query(UserModel).filter(UserModel.id == id).delete()
+        db.commit()
+        return 'Пользователь удалён'
+    return Response('permission denied', 403)
+
+
+@router.get('/{id}', response_model=UserSerializer)
+def get_user(id: int, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
+    usr = db.query(UserModel).filter(UserModel.id == id).scalar()
+    if username.is_admin:
+        return usr
+    elif username.is_superuser and usr.is_superuser:
+        if username.id == usr.id:
+            return usr
+        raise HTTPException(status_code=403, detail='доступы запрещены')
+    return usr
+
+
+@router.get('/', response_model=List[UserSerializer])
+def list_users(
+    db: Session = Depends(get_db), 
+    username = Depends(AuthHandler.auth_wrapper),
+    superusers: Optional[bool] = None
+):
+    if username.is_admin:
+        return db.query(UserModel).all()
+    return db.query(UserModel).filter(~UserModel.is_admin == True).all()
+
+@router.put('/')
+def create_user(user: CreateUser, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
+    exist_user = db.query(UserModel.email).filter(UserModel.email == user.email).first()
+    if exist_user is None:
+        user.password = AuthHandler.get_password_hash(user.password)
+        new_user = UserModel(**user.dict())
+        db.add(new_user)
+        db.commit()
+        db.refresh(new_user)
+        return new_user
+    return 'user not exist'

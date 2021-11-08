@@ -1,11 +1,16 @@
 version: '3.7'
 
 services:
+  nginx:
+    build: ./frontend
+    ports:
+      - 8001:80
   web:
     build: ./backend
     command: bash -c "uvicorn main:app --reload --host 0.0.0.0 --port 8000"
     volumes: 
-      - ./backend:/var/www/asgard
+      - ./backend:/var/www/asgard/backend
+      - ./frontend/asgard_external_chat/build:/var/www/asgard/frontend/asgard_external_chat
     ports:
       - 8000:8000
     environment: 

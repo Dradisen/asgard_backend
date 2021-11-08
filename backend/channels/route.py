@@ -1,3 +1,4 @@
+import os
 from typing import List
 from fastapi import APIRouter, Depends
 from fastapi.exceptions import HTTPException
@@ -10,7 +11,7 @@ from core.settings import get_db
 from .models import Channel
 from users.models import User
 from .schemas import BaseChannel, ChannelSchema, CreateChannelSchema
-
+from settings.variables import Settings
 
 router = APIRouter(prefix='/channels', tags=['channel'])
 
@@ -37,6 +38,19 @@ def create_channel(channel: CreateChannelSchema, db: Session=Depends(get_db), us
     db.refresh
     return data
 
+
+@router.get('/colors', response_model=BaseChannel)
+def channel_remote_colors(site: str, db: Session=Depends(get_db)):
+    try:
+        channel = db.query(
+            Channel.color_background,
+            Channel.color_client,
+            Channel.color_operator
+        ).filter(Channel.site == site).one()
+    except NoResultFound:
+        raise HTTPException(status_code=404, detail='Канал не найден')
+    return channel
+    
 @router.get('/{id}')
 def channel(id: int, db: Session=Depends(get_db)):
     try:
@@ -44,6 +58,72 @@ def channel(id: int, db: Session=Depends(get_db)):
     except NoResultFound:
         raise HTTPException(status_code=404, detail='Канал не найден')
     return channel
+
+
+@router.get('/{id}/colors', response_model=BaseChannel)
+def channel_colors(id: int, db: Session=Depends(get_db)):
+    try:
+        channel = db.query(
+            Channel.color_background,
+            Channel.color_client,
+            Channel.color_operator
+        ).filter(Channel.id == id).one()
+    except NoResultFound:
+        raise HTTPException(status_code=404, detail='Канал не найден')
+    return channel
+
+@router.patch('/{id}/colors')
+def channel_update_colors(colors: BaseChannel, id: int, db: Session=Depends(get_db)):
+    try:
+        channel = db.query(Channel).filter(Channel.id == id).one()
+        channel.color_background = colors.color_background
+        channel.color_client = colors.color_client
+        channel.color_operator = colors.color_operator
+        db.commit()
+        db.flush()
+    except NoResultFound:
+        raise HTTPException(status_code=404, detail='Канал не найден')
+    return channel
+
+
+@router.get('/{id}/script')
+def channel_script(id: int, db: Session=Depends(get_db)):
+    import glob
+    settings = Settings()
+    root_dir = os.path.dirname(os.path.dirname(settings.base_dir))
+    path_js = os.path.join(root_dir, 'frontend', 'asgard_external_chat', 'static', 'js', '*.chunk.js')
+    path_css = os.path.join(root_dir, 'frontend', 'asgard_external_chat', 'static', 'css', '*.chunk.css')
+    scripts_js = glob.glob(path_js)
+    scripts_css = glob.glob(path_css)
+
+    format_css = []
+    for item in scripts_css:
+        file = os.path.basename(item)
+        path_url_css = os.path.join(settings.API_URL, 'scripts', 'static', 'css', file)
+        format = f"""<link href="{path_url_css}" rel="stylesheet">"""
+        format_css.append(format)
+
+    format_js = []
+    for item in scripts_js:
+        file = os.path.basename(item)
+        path_url_js = os.path.join(settings.API_URL, 'scripts', 'static', 'js', file)
+        format = f"""<script src="{path_url_js}"></script>"""
+        format_js.append(format)
+
+    css_files = '\n'.join(format_css)
+    js_files = '\n'.join(format_js)
+    try:
+        root_div = f"""
+            {css_files}
+            ...
+            <div id="as_chat"></div>
+            ...
+            {js_files}
+        """
+    except NoResultFound:
+        raise HTTPException(status_code=404, detail='Канал не найден')
+    return root_div
+
 
 
 @router.put('/{channel_id}/users/{usr_id}', description='Добавление пользователя в канал')

@@ -15,6 +15,9 @@ class CreateUser(BaseUserModel):
     is_superuser: Optional[bool]
     is_active: Optional[bool]
 
+class ChangePassword(BaseModel):
+    old_password: str
+    new_password: str
 
 class LoginUser(BaseUserModel):
     password: str
