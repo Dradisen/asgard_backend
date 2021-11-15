@@ -257,7 +257,6 @@ async def send_message(sid, data, db: Session = next(get_db())):
 fast_app.mount("/media", StaticFiles(directory="media"), name="media")
 
 
-
 from users.schemas import LoginUser
 @fast_app.post('/api/login')
 def login_user(user: LoginUser, db: Session = Depends(get_db)):

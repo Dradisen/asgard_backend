@@ -18,16 +18,18 @@ from settings.variables import Settings
 router = APIRouter(prefix='/dialogs', tags=['dialogs'])
 
 
-
-
 @router.get('/news', response_model=List[DialogSchema])
 def news_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
     if username.is_superuser:
         return db.query(Dialog).filter(Dialog.user_id == username.id, Dialog.notification > 0)\
             .order_by(Dialog.created.desc(), Dialog.notification).all()
     ids = [item.id for item in username.channels]
-    return db.query(Dialog).filter(Dialog.user_id == username.id, Dialog.notification > 0, Dialog.channel_id.in_(ids))\
+    result = db.query(Dialog).filter(Dialog.user_id == username.id, Dialog.notification > 0, Dialog.channel_id.in_(ids))\
         .order_by(Dialog.created.desc(), Dialog.notification).all()
+    print(result)
+    for i in result:
+        print("MESSAGES: ", i.messages)
+    return result
 
 
 @router.post('/upload')
@@ -77,7 +79,7 @@ def message_list(room_id: str, db: Session=Depends(get_db), username=Depends(Aut
     return db.query(Message).filter(Message.dialog_id == room_id).order_by(Message.created).all()
 
 
-@router.get('/')
+@router.get('')
 def message_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
     user_1 = alias(User, 'user_1')
     result = []

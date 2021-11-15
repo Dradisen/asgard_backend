@@ -31,7 +31,8 @@ class Dialog(Base):
 
     channel = relationship('channels.models.Channel', primaryjoin='dialogs.models.Dialog.channel_id == channels.models.Channel.id')
     user = relationship('users.models.User', lazy=False)
-
+    messages = relationship('dialogs.models.Message')
+    
 class Message(Base):
     """Модель сообщений чата"""
 

@@ -33,7 +33,6 @@ def change_password(passwd: ChangePassword, db: Session = Depends(get_db), usern
     usr = db.query(UserModel).filter(UserModel.id == username.id).one()
     usr.password = AuthHandler.get_password_hash(passwd.new_password)
     db.commit()
-    db.flush()
     return 'пароль успешно применён'
 
 @router.post('/upload-photo', description='Обновление фото пользователя')
@@ -50,7 +49,6 @@ def upload_photo(file: UploadFile = File(...), db: Session = Depends(get_db), us
     if usr is not None:
         usr.photo = relative_path
         db.commit()
-        db.flush()
     return {"filename": relative_path}
 
 
@@ -64,7 +62,6 @@ def add_superuser(id: int, db: Session = Depends(get_db), username = Depends(Aut
         raise HTTPException(400, 'Пользователь не найден')
     usr.is_superuser = True
     db.commit()
-    db.flush()
     return 'Пользователь назначен суперпользователем'
 
 
@@ -77,8 +74,31 @@ def add_superuser(id: int, db: Session = Depends(get_db), username = Depends(Aut
         raise HTTPException(400, 'Пользователь не найден')
     usr.is_superuser = False
     db.commit()
-    db.flush()
     return 'Привилегии пользователя убраны'
+
+@router.post('/{id}/active', description='Делает пользователя в системе активным')
+def activeuser(id: int, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
+    usr = db.query(UserModel).filter(UserModel.id == username.id, UserModel.is_admin == True).scalar()
+    if usr is None:
+        raise HTTPException(403, 'Доступ запрещён')
+    usr = db.query(UserModel).filter(UserModel.id == id).scalar()
+    if usr is None:
+        raise HTTPException(400, 'Пользователь не найден')
+    usr.is_active = True
+    db.commit()
+    return 'Пользователь активен'
+
+
+@router.post('/{id}/unactive', description='Делает пользователя в системе неактивным')
+def unactive_user(id: int, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
+    if not username.is_admin:
+        raise HTTPException(403, 'Доступ запрещён')
+    usr = db.query(UserModel).filter(UserModel.id == id).scalar()
+    if usr is None:
+        raise HTTPException(400, 'Пользователь не найден')
+    usr.is_active = False
+    db.commit()
+    return 'Пользователь неактивен'
 
 
 @router.post('/remove-photo', description='Удаление фото пользователя')
@@ -93,7 +113,6 @@ def delete_photo(db: Session = Depends(get_db), username = Depends(AuthHandler.a
     if usr is not None and os.path.exists(file):
         usr.photo = None
         db.commit()
-        db.flush()
         return 'Файл удалён'
     raise HTTPException(400, 'файл не существует')
 
@@ -110,7 +129,6 @@ def update_user(id: int, user: UpdateUser, db: Session = Depends(get_db), email 
 def delete_user(id: int, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
     if username.is_admin:
         db.query(UserModel).filter(UserModel.id == id).delete()
-        db.commit()
         return 'Пользователь удалён'
     return Response('permission denied', 403)
 
@@ -127,7 +145,7 @@ def get_user(id: int, db: Session = Depends(get_db), username = Depends(AuthHand
     return usr
 
 
-@router.get('/', response_model=List[UserSerializer])
+@router.get('', response_model=List[UserSerializer])
 def list_users(
     db: Session = Depends(get_db), 
     username = Depends(AuthHandler.auth_wrapper),
@@ -137,7 +155,7 @@ def list_users(
         return db.query(UserModel).all()
     return db.query(UserModel).filter(~UserModel.is_admin == True).all()
 
-@router.put('/')
+@router.put('')
 def create_user(user: CreateUser, db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
     exist_user = db.query(UserModel.email).filter(UserModel.email == user.email).first()
     if exist_user is None:

@@ -16,27 +16,7 @@ from settings.variables import Settings
 router = APIRouter(prefix='/channels', tags=['channel'])
 
 
-@router.get('/', response_model=List[ChannelSchema])
-def channel_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
-    if(username.is_admin or username.is_superuser):
-        return db.query(Channel).all()
-    return db.query(Channel).filter(Channel.users.any(User.id.in_([username.id]))).all()
 
-
-@router.put('/')
-def create_channel(channel: CreateChannelSchema, db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
-    data = channel.dict()
-    users = data.pop('users')
-    cnl = db.query(Channel).filter(Channel.site == data['site']).scalar()
-    if cnl is not None:
-        raise HTTPException(status_code=400, detail='channel exist')
-    channel = Channel(**data)
-    for usr in db.query(User).filter(or_(User.id.in_(users), User.is_superuser==True, User.is_admin == True)).all():
-        channel.users.append(usr)
-    db.add(channel)
-    db.commit()
-    db.refresh
-    return data
 
 
 @router.get('/colors', response_model=BaseChannel)
@@ -91,9 +71,10 @@ def channel_script(id: int, db: Session=Depends(get_db)):
     import glob
     settings = Settings()
     root_dir = os.path.dirname(os.path.dirname(settings.base_dir))
-    path_js = os.path.join(root_dir, 'frontend', 'asgard_external_chat', 'static', 'js', '*.chunk.js')
-    path_css = os.path.join(root_dir, 'frontend', 'asgard_external_chat', 'static', 'css', '*.chunk.css')
-    scripts_js = glob.glob(path_js)
+    path_js = os.path.join(root_dir, 'asgard_external_chat', 'static', 'js', '*.chunk.js')
+    path_js_1 = os.path.join(root_dir, 'asgard_external_chat', 'static', 'js', 'runtime-main.*.js')
+    path_css = os.path.join(root_dir, 'asgard_external_chat', 'static', 'css', '*.chunk.css')
+    scripts_js = glob.glob(path_js) + glob.glob(path_js_1)
     scripts_css = glob.glob(path_css)
 
     format_css = []
@@ -174,3 +155,26 @@ def channel_users(id: int, db: Session=Depends(get_db)):
 @router.get('/users/{id}')
 def channel_users(id: int, db: Session=Depends(get_db)):
     return db.query(Channel).filter(Channel.users.any(User.id.in_([id]))).all()
+
+
+@router.get('', response_model=List[ChannelSchema])
+def channel_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
+    if(username.is_admin or username.is_superuser):
+        return db.query(Channel).all()
+    return db.query(Channel).filter(Channel.users.any(User.id.in_([username.id]))).all()
+
+
+@router.put('')
+def create_channel(channel: CreateChannelSchema, db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
+    data = channel.dict()
+    users = data.pop('users')
+    cnl = db.query(Channel).filter(Channel.site == data['site']).scalar()
+    if cnl is not None:
+        raise HTTPException(status_code=400, detail='channel exist')
+    channel = Channel(**data)
+    for usr in db.query(User).filter(or_(User.id.in_(users), User.is_superuser==True, User.is_admin == True)).all():
+        channel.users.append(usr)
+    db.add(channel)
+    db.commit()
+    db.refresh
+    return data
