@@ -1,10 +1,6 @@
 version: '3.7'
 
 services:
-  nginx:
-    build: ./frontend
-    ports:
-      - 8001:80
   web:
     build: ./backend
     command: bash -c "uvicorn main:app --reload --host 0.0.0.0 --port 8000"

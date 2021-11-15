@@ -20,7 +20,7 @@ services:
       - 8000
     environment: 
       - DEBUG=False
-      - API_URL=http://78.142.63.68:8000
+      - API_URL=http://78.142.63.68
       - DATABASE_URL=postgresql+psycopg2://asgard:UCCu85PM@postgres/asgard_db
     depends_on: 
       - postgres
