@@ -19,13 +19,10 @@ fileConfig(config.config_file_name)
 # for 'autogenerate' support
 # from myapp import mymodel
 # target_metadata = mymodel.Base.metadata
-from core.models import Base
-from users.models import *
-from dialogs.models import *
-from channels.models import *
+from app.db.base import Base
 
 target_metadata = Base.metadata
-print(Base.metadata)
+
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
 # my_important_option = config.get_main_option("my_important_option")

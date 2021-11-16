@@ -1,11 +1,10 @@
-from datetime import datetime
-from sqlalchemy import Boolean, Integer, String, DateTime
-from sqlalchemy.orm import relationship, registry
-from sqlalchemy.sql.schema import Column, ForeignKey, Table
+from sqlalchemy import  Integer, String
+from sqlalchemy.orm import relationship
+from sqlalchemy.sql.schema import Column
 
-from core.models import Base
-from users.models import m2m_table
+from app.db.base_class import Base
 
+from .user import m2m_table
 
 
 class Channel(Base):
@@ -21,5 +20,5 @@ class Channel(Base):
     color_client = Column(String, nullable=True)
     color_operator = Column(String, nullable=True)
 
-    users = relationship('users.models.User', secondary=m2m_table, back_populates='channels', lazy=False)
+    users = relationship('app.models.user.User', secondary=m2m_table, back_populates='channels', lazy=False)
     # dialogs = relationship('channels.models.Channel', back_populates='channels')

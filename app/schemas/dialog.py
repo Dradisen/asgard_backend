@@ -1,9 +1,12 @@
+from uuid import UUID
 from datetime import datetime
 from typing import Optional
+
 from pydantic import BaseModel
-from uuid import UUID
-from channels.schemas import ChannelSchema
-from users.schemas import User
+
+from app.schemas.channel import ChannelSchema
+from app.schemas.user import User
+
 
 class RoomIdSchema(BaseModel):
     room_id: str

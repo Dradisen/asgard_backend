@@ -1,18 +1,20 @@
-from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, Query
+import os
+
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
 from sqlalchemy.orm.session import Session
 from typing import List, Optional
 
 from starlette.responses import Response
-from .schemas import ChangePassword, CreateUser, UpdateUser, User as UserSerializer
-from .models import User as UserModel
-from .service import UserService
+
+from app.schemas.user import ChangePassword, CreateUser, UpdateUser, User as UserSerializer
+from app.models.user import User as UserModel
 
 
-from core.settings import get_db
-from core.auth import AuthHandler
-from settings.variables import Settings
+from app.api.depends import get_db, AuthHandler
+from app.core.config import settings
 
-router = APIRouter(prefix='/users', tags=['user'])
+
+router = APIRouter()
 
 
 @router.get('/self', response_model=UserSerializer)
@@ -37,9 +39,7 @@ def change_password(passwd: ChangePassword, db: Session = Depends(get_db), usern
 
 @router.post('/upload-photo', description='Обновление фото пользователя')
 def upload_photo(file: UploadFile = File(...), db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
-    import os
-    setting = Settings()
-    abs_path = os.path.join(os.path.dirname(setting.base_dir), 'media', str(username.id))
+    abs_path = os.path.join(os.path.dirname(settings.BASE_DIR), 'media', str(username.id))
     os.makedirs(abs_path, exist_ok=True)
     file_location = os.path.join(abs_path, file.filename)
     relative_path = os.path.join('media', str(username.id), file.filename)
@@ -103,9 +103,7 @@ def unactive_user(id: int, db: Session = Depends(get_db), username = Depends(Aut
 
 @router.post('/remove-photo', description='Удаление фото пользователя')
 def delete_photo(db: Session = Depends(get_db), username = Depends(AuthHandler.auth_wrapper)):
-    import os
-    setting = Settings()
-    abs_path = os.path.join(os.path.dirname(setting.base_dir))
+    abs_path = os.path.join(os.path.dirname(settings.BASE_DIR))
     usr = db.query(UserModel).filter(UserModel.id == username.id).scalar()
     if usr.photo is None:
         raise HTTPException(400, 'файл не существует')

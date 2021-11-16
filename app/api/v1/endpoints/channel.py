@@ -1,22 +1,23 @@
+
+
 import os
 from typing import List
+
 from fastapi import APIRouter, Depends
 from fastapi.exceptions import HTTPException
+
 from sqlalchemy.orm.session import Session
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy import or_
-from core.auth import AuthHandler
-from core.settings import get_db
 
-from .models import Channel
-from users.models import User
-from .schemas import BaseChannel, ChannelSchema, CreateChannelSchema
-from settings.variables import Settings
+from app.api.depends import AuthHandler, get_db
 
-router = APIRouter(prefix='/channels', tags=['channel'])
+from app.models.channel import Channel
+from app.models.user import User
+from app.schemas.channel import BaseChannel, ChannelSchema, CreateChannelSchema
+from app.core.config import settings
 
-
-
+router = APIRouter()
 
 
 @router.get('/colors', response_model=BaseChannel)
@@ -41,7 +42,7 @@ def channel(id: int, db: Session=Depends(get_db)):
 
 
 @router.get('/{id}/colors', response_model=BaseChannel)
-def channel_colors(id: int, db: Session=Depends(get_db)):
+def channel_colors(id: int, db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
     try:
         channel = db.query(
             Channel.color_background,
@@ -53,7 +54,7 @@ def channel_colors(id: int, db: Session=Depends(get_db)):
     return channel
 
 @router.patch('/{id}/colors')
-def channel_update_colors(colors: BaseChannel, id: int, db: Session=Depends(get_db)):
+def channel_update_colors(colors: BaseChannel, id: int, db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
     try:
         channel = db.query(Channel).filter(Channel.id == id).one()
         channel.color_background = colors.color_background
@@ -67,10 +68,10 @@ def channel_update_colors(colors: BaseChannel, id: int, db: Session=Depends(get_
 
 
 @router.get('/{id}/script')
-def channel_script(id: int, db: Session=Depends(get_db)):
+def channel_script(id: int, db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
     import glob
-    settings = Settings()
-    root_dir = os.path.dirname(os.path.dirname(settings.base_dir))
+    
+    root_dir = os.path.dirname(os.path.dirname(settings.BASE_DIR))
     path_js = os.path.join(root_dir, 'asgard_external_chat', 'static', 'js', '*.chunk.js')
     path_js_1 = os.path.join(root_dir, 'asgard_external_chat', 'static', 'js', 'runtime-main.*.js')
     path_css = os.path.join(root_dir, 'asgard_external_chat', 'static', 'css', '*.chunk.css')

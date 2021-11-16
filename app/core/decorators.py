@@ -1,4 +1,4 @@
-from main import sio
+from app.main import sio
 import json
 
 def validate_data(schema):

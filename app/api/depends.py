@@ -1,27 +1,27 @@
 import uuid
-
-from typing import Optional
-from fastapi import security
-from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.orm.session import Session
 import jwt
-from pydantic import BaseModel
 
+from typing import Optional, Generator
 from datetime import datetime, timedelta
-from fastapi import HTTPException, Security, Depends
+
+from fastapi.security import OAuth2PasswordBearer
+from fastapi import HTTPException, Security
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+from sqlalchemy.orm.session import Session
+
 from passlib.context import CryptContext
-from core.settings import get_db
 
-from users.models import User
+from app.db.session import SessionLocal
 
-from users.schemas import User as UserSerializer
+from app.models.user import User
 
-
-
-
-
-
+def get_db() -> Generator:
+    try:
+        db = SessionLocal()
+        yield db
+    finally:
+        db.close()
 
 
 class AuthHandler:

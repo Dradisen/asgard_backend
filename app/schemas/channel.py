@@ -1,7 +1,7 @@
 from typing import List, Optional
 from pydantic import BaseModel
 
-from users.schemas import User
+from app.schemas.user import User
 
 class BaseChannel(BaseModel):
     color_client: Optional[str]

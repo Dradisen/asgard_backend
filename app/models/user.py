@@ -6,7 +6,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql.schema import Column
 
-from core.models import Base
+from app.db.base_class import Base
 
 
 m2m_table = Table('owners_channel', Base.metadata,
@@ -14,9 +14,6 @@ m2m_table = Table('owners_channel', Base.metadata,
     Column('channel', ForeignKey('channel.id'))    
 )
 
-def _resolve_child_model():
-     from channels.models import Channel
-     return Channel
 
 class User(Base):
     """Модель пользователей"""
@@ -40,5 +37,6 @@ class User(Base):
     is_admin = Column(Boolean, default=False)
     is_superuser = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
-
-    channels = relationship(_resolve_child_model(), secondary=m2m_table, back_populates='users')
+    is_test_field = Column(Boolean, default=True)
+    
+    channels = relationship('app.models.channel.Channel', secondary=m2m_table, back_populates='users')

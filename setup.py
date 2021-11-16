@@ -2,9 +2,9 @@ import argparse
 
 from sqlalchemy.orm.session import Session
 
-from users.models import User
-from core.settings import get_db
-from core.auth import AuthHandler
+from app.models.user import User
+from app.api.depends import get_db, AuthHandler
+
 
 def get_options():
     parser = argparse.ArgumentParser(

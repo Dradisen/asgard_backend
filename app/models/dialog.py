@@ -1,12 +1,13 @@
 import uuid
 from datetime import datetime
+
 from sqlalchemy import Integer, String, DateTime
 from sqlalchemy.orm import relationship
-from sqlalchemy.sql.expression import null
 from sqlalchemy.sql.schema import Column, ForeignKey, Sequence
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql.sqltypes import Boolean
-from core.models import Base
+
+from app.db.base_class import Base
 
 
 class Dialog(Base):
@@ -29,9 +30,9 @@ class Dialog(Base):
     channel_id = Column(Integer, ForeignKey('channel.id', ondelete='CASCADE'))
     rating = Column(Integer, nullable=True)
 
-    channel = relationship('channels.models.Channel', primaryjoin='dialogs.models.Dialog.channel_id == channels.models.Channel.id')
-    user = relationship('users.models.User', lazy=False)
-    messages = relationship('dialogs.models.Message')
+    channel = relationship('app.models.channel.Channel', primaryjoin='app.models.dialog.Dialog.channel_id == app.models.channel.Channel.id')
+    user = relationship('app.models.user.User', lazy=False)
+    messages = relationship('Message')
     
 class Message(Base):
     """Модель сообщений чата"""
@@ -47,5 +48,5 @@ class Message(Base):
     file = Column(String, nullable=True)
 
     user_id = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'), nullable=True)
-    user = relationship('users.models.User', lazy=False)
+    user = relationship('app.models.user.User', lazy=False)
     dialog_id = Column(UUID(as_uuid=True), ForeignKey('dialog.id', ondelete='CASCADE'), nullable=False)

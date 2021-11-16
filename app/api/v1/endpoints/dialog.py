@@ -6,16 +6,16 @@ from sqlalchemy.orm.session import Session
 from sqlalchemy.orm.exc import NoResultFound
 from sqlalchemy import or_, alias
 from sqlalchemy.sql.functions import func, count
-from core.auth import AuthHandler
-from core.settings import get_db
 
-from .models import Dialog, Message
-from users.models import User
-from .schemas import DialogSchema, MessageSchema
-from settings.variables import Settings
+from app.api.depends import AuthHandler, get_db
+
+from app.models.dialog import Dialog, Message
+from app.models.user import User
+from app.schemas.dialog import DialogSchema, MessageSchema
+from app.core.config import settings
 
 
-router = APIRouter(prefix='/dialogs', tags=['dialogs'])
+router = APIRouter()
 
 
 @router.get('/news', response_model=List[DialogSchema])
@@ -36,11 +36,10 @@ def news_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wra
 def upload_file(file: UploadFile = File(...), db: Session=Depends(get_db)):
     import os
     path = [0,1,2,3,4,5,6,7,8,9]
-    setting = Settings()
     path_1 = str(random.choice(path))
     path_2 = str(random.choice(path))
     abs_path = os.path.join(
-        os.path.dirname(setting.base_dir), 
+        os.path.dirname(settings.BASE_DIR), 
         'media',
         path_1,
         path_2
