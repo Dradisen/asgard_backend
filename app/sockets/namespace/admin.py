@@ -7,7 +7,6 @@ from app.sockets.server import sio, get_db
 from app.api.depends import AuthHandler
 from app.schemas.dialog import MessageSchema, RoomIdSchema, CreateMessageSchema, EditedMessage
 from app.models.dialog import Dialog, Message
-from app.models.channel import Channel
 from app.models.user import User
 
 

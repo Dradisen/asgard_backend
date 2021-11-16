@@ -37,6 +37,5 @@ class User(Base):
     is_admin = Column(Boolean, default=False)
     is_superuser = Column(Boolean, default=False)
     is_active = Column(Boolean, default=True)
-    is_test_field = Column(Boolean, default=True)
     
     channels = relationship('app.models.channel.Channel', secondary=m2m_table, back_populates='users')

@@ -13,7 +13,7 @@ from app.models.user import User
 router = APIRouter()
 
 
-@router.post('/api/login')
+@router.post('/login')
 def login_user(user: LoginUser, db: Session = Depends(get_db)):
     user = AuthHandler.authenticate_user(db, user, user.password)
     if not user:
@@ -30,7 +30,7 @@ def login_user(user: LoginUser, db: Session = Depends(get_db)):
     return {"access_token": access_token, "refresh_token": refresh_token}
 
 
-@router.post('/api/refresh')
+@router.post('/refresh')
 def refresh_token(token: RefreshToken, db: Session = Depends(get_db)):
     usr = db.query(User).filter(User.refresh_token == uuid.UUID(token.refresh_token)).scalar()
     if usr is None:

@@ -32,7 +32,7 @@ class Dialog(Base):
 
     channel = relationship('app.models.channel.Channel', primaryjoin='app.models.dialog.Dialog.channel_id == app.models.channel.Channel.id')
     user = relationship('app.models.user.User', lazy=False)
-    messages = relationship('Message')
+    messages = relationship('Message', order_by="asc(Message.created)")
     
 class Message(Base):
     """Модель сообщений чата"""
@@ -40,7 +40,7 @@ class Message(Base):
     __tablename__ = 'message'
 
     id = Column(UUID(as_uuid=True), primary_key=True, unique=True, default=uuid.uuid4)
-    created = Column(DateTime, default=datetime.now())
+    created = Column(DateTime, default=datetime.now)
     updated = Column(DateTime, nullable=True)
     text = Column(String)
     is_superuser = Column(Boolean, default=False)
