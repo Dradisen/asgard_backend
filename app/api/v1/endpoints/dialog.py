@@ -84,7 +84,7 @@ def message_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_
     result = []
     # subq = db.query(Message.text).filter(Message.dialog_id == Dialog.id).order_by(Message.created.desc()).limit(1).subquery()
     if username.is_superuser:
-        items = db.query(Dialog, count(Message.id)).join(Message).group_by(Dialog, user_1).filter(Dialog.closed == None).all()
+        items = db.query(Dialog, count(Message.id)).join(Message).group_by(Dialog, user_1).filter(Dialog.is_closed == False).all()
         for item, count_message in items:
             result.append({**DialogSchema.from_orm(item).dict(), 'count_message': count_message})
         return result
@@ -92,7 +92,8 @@ def message_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_
     items = db.query(Dialog, count(Message.id)).select_from(Dialog).join(Message).group_by(Dialog, user_1)\
         .filter(
             or_(Dialog.user_id == None, Dialog.user_id == username.id), 
-            Dialog.channel_id.in_(ids)
+            Dialog.channel_id.in_(ids),
+            Dialog.is_closed == False
         ).order_by(
             Dialog.created.desc(), 
             Dialog.notification
