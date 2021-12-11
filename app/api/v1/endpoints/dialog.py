@@ -66,10 +66,10 @@ def self_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wra
 @router.get('/closed', response_model=List[DialogSchema])
 def closed_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
     if username.is_superuser:
-        return db.query(Dialog).filter(Dialog.closed != None)\
+        return db.query(Dialog).filter(Dialog.is_closed == True)\
             .order_by(Dialog.created.desc(), Dialog.notification).all()
     ids = [item.id for item in username.channels]
-    return db.query(Dialog).filter(Dialog.closed != None, Dialog.channel_id.in_(ids))\
+    return db.query(Dialog).filter(Dialog.is_closed == True, Dialog.channel_id.in_(ids))\
         .order_by(Dialog.created.desc(), Dialog.notification).all()
 
 

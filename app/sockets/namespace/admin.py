@@ -75,6 +75,7 @@ async def close_dialog(sid, data, db: Session = next(get_db())):
     print(f"USER {sid} CLOSE DIALOG {data.room_id}")
     dialog = db.query(Dialog).filter(Dialog.id == data.room_id).scalar()
     dialog.closed = datetime.now()
+    dialog.is_closed = True
     db.commit()
     db.flush()
     await sio.emit('admin:update_dialogs', namespace='/admin')
