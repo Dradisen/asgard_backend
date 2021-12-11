@@ -66,6 +66,7 @@ async def send_message(sid, data, db: Session = next(get_db())):
     new_message = Message(text=data.text, dialog_id=uuid, file=data.file)
     dialog = db.query(Dialog).filter(Dialog.id == uuid).one()
     dialog.notification = dialog.notification + 1
+    dialog.is_closed = False
     db.add(new_message)
     db.commit()
     db.flush()
