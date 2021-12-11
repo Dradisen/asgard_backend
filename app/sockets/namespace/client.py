@@ -16,7 +16,7 @@ async def connect(sid, environ):
 @validate_data(schema=RoomIdSchema)
 async def enter_in_room(sid, data, db: Session = next(get_db())):
     print(f"USER {sid} JOIN IN ROOM {data.room_id}")
-    messages = [MessageSchema.from_orm(item).dict() for item in db.query(Message).filter(Message.dialog_id == data.room_id).all()]
+    messages = [MessageSchema.from_orm(item).dict() for item in db.query(Message).filter(Message.dialog_id == data.room_id).order_by(Message.created).all()]
     for msg in messages:
         msg['id'] = str(msg['id'])
         msg['created'] = msg['created'].strftime('%Y-%m-%dT%H:%M:%S.%f')
@@ -29,7 +29,7 @@ async def enter_in_room(sid, data, db: Session = next(get_db())):
             'photo': dialog.user.photo
         }
         await sio.emit('user:join_operator', operator, room=data.room_id, namespace='/')
-    await sio.emit('user:get_messages', messages, namespace='/')
+    await sio.emit('user:get_messages', messages, to=sid, namespace='/')
 
 @sio.on('user:send_message', namespace='/')
 @validate_data(schema=CreateMessageSchema)
@@ -59,7 +59,7 @@ async def send_message(sid, data, db: Session = next(get_db())):
         msg['created'] = msg['created'].strftime('%Y-%m-%dT%H:%M:%S.%f')
         await sio.emit('admin:update_dialogs', namespace='/admin')
         await sio.emit('user:get_id_chat', {'room_id': str(new_dialog.id)}, to=sid)
-        await sio.emit('user:message', msg, namespace='/')
+        await sio.emit('user:message', msg, to=sid, namespace='/')
         return
     
     
@@ -75,7 +75,7 @@ async def send_message(sid, data, db: Session = next(get_db())):
 
     await sio.emit('admin:update_dialogs', namespace='/admin')
     await sio.emit('admin:message', data=msg, room=str(uuid), namespace='/admin')
-    await sio.emit('user:message', data=msg, namespace='/')
+    await sio.emit('user:message', data=msg, to=sid, namespace='/')
     
 
 @sio.event(namespace='/')
