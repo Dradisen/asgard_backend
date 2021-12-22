@@ -6,6 +6,7 @@ from sqlalchemy.orm import relationship
 from sqlalchemy.sql.schema import Column, ForeignKey, Sequence
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.sql.sqltypes import Boolean
+from sqlalchemy.dialects.postgresql import JSONB
 
 from app.db.base_class import Base
 
@@ -21,6 +22,7 @@ class Dialog(Base):
     number_id = Column(Integer, number_id_seq, primary_key=True, autoincrement=True, server_default=number_id_seq.next_value())
 
     created = Column(DateTime, default=datetime.now())
+    updated = Column(DateTime, default=datetime.now)
     closed = Column(DateTime, nullable=True)
     
     notification = Column(Integer, default=1)
@@ -29,7 +31,8 @@ class Dialog(Base):
     user_id = Column(Integer, ForeignKey('user.id', ondelete='SET NULL'), nullable=True)
     channel_id = Column(Integer, ForeignKey('channel.id', ondelete='CASCADE'))
     rating = Column(Integer, nullable=True)
-
+    information = Column(JSONB, nullable=True)
+    
     channel = relationship('app.models.channel.Channel', primaryjoin='app.models.dialog.Dialog.channel_id == app.models.channel.Channel.id')
     user = relationship('app.models.user.User', lazy=False)
     messages = relationship('Message', order_by="asc(Message.created)")

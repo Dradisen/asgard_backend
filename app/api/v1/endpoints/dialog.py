@@ -13,7 +13,7 @@ from app.models.dialog import Dialog, Message
 from app.models.user import User
 from app.schemas.dialog import DialogSchema, MessageSchema
 from app.core.config import settings
-
+from sqlalchemy import nullslast
 
 router = APIRouter()
 
@@ -77,6 +77,14 @@ def closed_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_w
 def message_list(room_id: str, db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
     return db.query(Message).filter(Message.dialog_id == room_id).order_by(Message.created).all()
 
+@router.get('/{room_id}/attributes')
+def message_list(room_id: str, db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
+    dialog = db.query(Dialog).filter(Dialog.id == room_id).scalar()
+    if dialog is None:
+        raise HTTPException(400, 'Атрибуты не найдены')
+    print(dialog.information)
+    return dialog.information
+
 
 @router.get('')
 def message_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_wrapper)):
@@ -84,7 +92,9 @@ def message_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_
     result = []
     # subq = db.query(Message.text).filter(Message.dialog_id == Dialog.id).order_by(Message.created.desc()).limit(1).subquery()
     if username.is_superuser:
-        items = db.query(Dialog, count(Message.id)).join(Message).group_by(Dialog, user_1).filter(Dialog.is_closed == False).all()
+        items = db.query(Dialog, count(Message.id)).join(Message).group_by(Dialog, user_1)\
+            .filter(Dialog.is_closed == False)\
+            .order_by(nullslast(Dialog.updated.desc()), Dialog.created.desc(), Dialog.notification).all()
         for item, count_message in items:
             result.append({**DialogSchema.from_orm(item).dict(), 'count_message': count_message})
         return result
@@ -95,7 +105,8 @@ def message_list(db: Session=Depends(get_db), username=Depends(AuthHandler.auth_
             Dialog.channel_id.in_(ids),
             Dialog.is_closed == False
         ).order_by(
-            Dialog.created.desc(), 
+            nullslast(Dialog.updated.desc()),
+            Dialog.created.desc(),
             Dialog.notification
         ).all()
     for item, count_message in items:

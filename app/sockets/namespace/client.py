@@ -1,8 +1,10 @@
+from datetime import datetime
 from sqlalchemy.orm import Session
-
+from sqlalchemy import String
 from app.core.decorators import validate_data
 from app.sockets.server import sio, get_db
-from app.schemas.dialog import MessageSchema, RoomIdSchema, CreateMessageSchema
+from app.schemas.dialog import MessageSchema, RoomIdSchema, \
+    CreateMessageSchema, InformationSchema
 from app.models.dialog import Dialog, Message
 from app.models.channel import Channel
 
@@ -20,8 +22,10 @@ async def enter_in_room(sid, data, db: Session = next(get_db())):
     for msg in messages:
         msg['id'] = str(msg['id'])
         msg['created'] = msg['created'].strftime('%Y-%m-%dT%H:%M:%S.%f')
-    sio.enter_room(sid, data.room_id, namespace='/')
+    
     dialog = db.query(Dialog).filter(Dialog.id == data.room_id).scalar()
+    sio.enter_room(sid, data.room_id, namespace='/')
+    
     if dialog.user is not None:
         operator = {
             'id': dialog.user.id,
@@ -30,6 +34,18 @@ async def enter_in_room(sid, data, db: Session = next(get_db())):
         }
         await sio.emit('user:join_operator', operator, room=data.room_id, namespace='/')
     await sio.emit('user:get_messages', messages, to=sid, namespace='/')
+
+@sio.on('user:information_schema', namespace='/')
+@validate_data(schema=InformationSchema)
+async def information_schema(sid, data, db: Session = next(get_db())):
+    """Получает стороннюю информацию"""
+    if 'user_hash' in data.information:
+        dialog = db.query(Dialog).filter(
+            Dialog.information['user_hash'].astext.cast(String) == data.information['user_hash']
+        ).scalar()
+        if dialog is None:
+            return
+        await sio.emit('user:get_id_chat', {'room_id': str(dialog.id)}, to=sid)
 
 @sio.on('user:send_message', namespace='/')
 @validate_data(schema=CreateMessageSchema)
@@ -44,7 +60,7 @@ async def send_message(sid, data, db: Session = next(get_db())):
 
     uuid = data.room_id
     if data.room_id is None:
-        new_dialog = Dialog(channel_id=channel.id)
+        new_dialog = Dialog(channel_id=channel.id, information=data.information)
         db.add(new_dialog)
         db.commit()
         db.flush()
@@ -67,6 +83,7 @@ async def send_message(sid, data, db: Session = next(get_db())):
     dialog = db.query(Dialog).filter(Dialog.id == uuid).one()
     dialog.notification = dialog.notification + 1
     dialog.is_closed = False
+    dialog.updated = datetime.now()
     db.add(new_message)
     db.commit()
     db.flush()

@@ -48,6 +48,11 @@ class CreateMessageSchema(BaseModel):
     room_id: Optional[str]
     text: Optional[str]
     file: Optional[str]
+    information: Optional[dict]
 
     class Config:
         orm_mode = True
+        
+
+class InformationSchema(BaseModel):
+    information: Optional[dict]
